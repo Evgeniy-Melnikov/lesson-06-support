@@ -6,10 +6,12 @@
 <label for="original">Текст обращения для специалиста</label>
 <textarea id="original" rows="5" maxlength="4000" aria-describedby="editHint"></textarea>
 <small id="editHint">Оставьте только сведения для получателя. Правки не меняют исходный вопрос и подсказку.</small>
-<b>Что уточнить</b><p id="q"></p><label for="dest">Кому передать</label><select id="dest"></select>
+<b>Подсказка по теме</b><p id="q"></p><label for="dest">Кому передать</label><select id="dest"></select>
 <label for="priority">Приоритет</label>
 <select id="priority"><option>Уточнить срок</option><option>Проверить срочность в первую очередь</option></select>
+<div id="detailsByRole"></div>
 <label for="plan">Исполнитель, срок и дополнения</label><textarea id="plan" maxlength="1000" rows="2" placeholder="По согласованию"></textarea>
+<section class="note" aria-live="polite"><b>Проверка полноты заявки</b><p id="readiness"></p><small id="filled"></small><p id="missing"></p><div id="ask"></div></section>
 <div class="bar review"><b id="previewTitle">Предварительный просмотр</b><small>TXT</small></div>
 <pre id="preview" aria-labelledby="previewTitle"></pre>
 <label><input id="confirm" type="checkbox"> Я проверил текст и получателя</label><button class="primary" id="save" disabled>Скачать заявку (.txt)</button><small>Файл сохранится на устройстве. Отправьте его исполнителю самостоятельно.</small></div></div></section></article>
