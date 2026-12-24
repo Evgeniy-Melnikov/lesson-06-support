@@ -8,21 +8,29 @@ $('pick').onchange=()=>{select(role,+$('pick').value);$('msg').focus()};$('msg')
 function list(){let n=norm($('search').value.trim());$('list').replaceChildren();data.forEach(([title,sample,keys,answer],i)=>{if(!norm([roles[group(i)],title,sample,answer].join(' ')).includes(n))return;let d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p'),b=document.createElement('button');d.id='faq'+i;s.textContent=title+' · '+roles[group(i)];p.textContent=answer;b.textContent='Разобрать пример';b.onclick=()=>{select(group(i),i);$('msg').focus();$('go').click()};d.append(s,p,b);$('list').append(d)});if(!$('list').children.length){let b=document.createElement('button');b.textContent='Ответа нет. Подготовить обращение';b.onclick=()=>{select(role,-1);$('msg').value=$('search').value;reset();$('go').click();$('make').focus()};$('list').append(b)}}
 $('search').oninput=list;list();
 $('source').onclick=()=>{$('search').value='';list();$('faq'+chosen).open=true};
-function showChoices(flow) {
+function showChoices(flow, choice) {
   const box = $('choices')
   $('status').textContent = flow.title
   for (const option of flow.options) {
     const button = document.createElement('button')
     button.textContent = option.label
-    button.onclick = () => searchAnswer(option.code)
+    button.onclick = flow.stage === 'scope'
+      ? () => searchAnswer(choice,option.code)
+      : () => searchAnswer(option.code)
     box.append(button)
+  }
+  if (flow.stage === 'scope' && choice) {
+    const back = document.createElement('button')
+    back.textContent = '← Изменить проблему'
+    back.onclick = () => searchAnswer()
+    box.append(back)
   }
   box.firstElementChild.focus({preventScroll:true})
   if (innerWidth <= 800) $('panel').scrollIntoView()
 }
 
 $('go').onclick = () => searchAnswer()
-async function searchAnswer(choice) {
+async function searchAnswer(choice, scope) {
   reset()
   const request = ++revision
   const question = $('msg').value
@@ -37,7 +45,7 @@ async function searchAnswer(choice) {
     } else {
       const response = await fetch('/api/answer', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({question, role, choice}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
+        body: JSON.stringify({question, role, choice, scope}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
       })
       const result = await response.json()
       if (request !== revision) return
@@ -45,7 +53,7 @@ async function searchAnswer(choice) {
         $('status').textContent = result.error
         return
       }
-      if (result.clarification) return showChoices(result.clarification)
+      if (result.clarification) return showChoices(result.clarification, choice)
       draft = result.draft
       chosen = data.findIndex(row => row[5] === result.source?.id)
       quote = result.source?.quote
@@ -71,16 +79,26 @@ async function searchAnswer(choice) {
     if (draft.selection) {
       $('original').textContent += '\n\nУточнение — ' + draft.selection
       $('status').textContent = 'Вы выбрали «' + draft.selection + '». '
+      if (draft.scope) {
+        $('original').textContent += '\nМасштаб — ' + draft.scope
+        $('status').textContent = draft.selection + ' · ' + draft.scope
+        if (!draft.inferred && choice) {
+          const change = document.createElement('button')
+          change.textContent = 'Изменить масштаб'
+          change.onclick = () => searchAnswer(choice)
+          $('choices').append(change)
+        }
+      }
       const again = document.createElement('button')
       again.textContent = 'Изменить выбор'
       again.onclick = () => searchAnswer()
-      $('choices').append(again)
+      if (choice || !draft.inferred) $('choices').append(again)
     }
     if (!article && draft.handoff) {
       $('topic').textContent = 'Передать специалисту'
       $('answer').textContent = draft.question
     }
-    if (choice) $('make').focus({preventScroll:true})
+    if (choice || scope) $('make').focus({preventScroll:true})
     if (innerWidth <= 800) $('panel').scrollIntoView()
   } catch {
     if (request === revision) $('status').textContent = 'Не удалось получить ответ от локального сервера. Проверьте запуск и обновите страницу.'

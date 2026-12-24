@@ -28,20 +28,32 @@ async function answer({question, role}, selectQuote) {
   return {source: verifySource(article, result), draft}
 }
 
-const {clarify} = require('./dialog.cjs')
+const {clarify,scopeFor} = require('./dialog.cjs')
 
 function clarifyAnswer(input) {
   const {question,role,choice} = input
   const flow = clarify(question)
+  if (input.scope !== undefined && choice === undefined && !flow?.direct)
+    return {error:'Сначала выберите проблему.'}
   if (choice === undefined && !flow?.direct) {
     return flow ? {clarification:flow} : null
   }
   const option = choice === undefined ? flow.direct : flow?.options?.find(o=>o.code===choice)
   if (!option) return {error:'Уточнение не подходит к вопросу. Повторите поиск.'}
+  const scope = scopeFor(question,option,input.scope)
+  if (scope.invalid) return {error:'Проверьте выбранный масштаб сбоя.'}
+  if (scope.clarification) return {clarification:scope.clarification}
   const index = data.findIndex(row=>row[5]===option.code)
   const draft = makeTicket(question,index,option.recipient ?? role)
   if (option.details) Object.assign(draft,{question:option.details,handoff:true})
-  if (choice !== undefined) draft.selection = option.label
+  if (choice !== undefined || scope.value) draft.selection = option.label
+  if (scope.value) {
+    draft.scope = scope.value.label
+    draft.inferred = Boolean(scope.inferred)
+    if (scope.value.code==='all') draft.urgent = true
+    if (option.code==='IT-VPN') draft.question = 'Когда доступ работал в последний раз? Какой текст ошибки появляется при подключении?'
+    if (option.code==='IT-PRINT') draft.question = 'Какая модель принтера? Что показывает индикатор или экран?'
+  }
   const article = data[index]
   return {draft,source:article ? verifySource(article,{id:option.code,quote:article[3]}) : null}
 }

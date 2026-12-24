@@ -85,13 +85,13 @@ test('Гибрид: при неопределённости проверяем �
   assert.equal((await ask(t,q,hybrid(async()=>({id:'IT-VPN',quote:'Выдумка'})))).status,502)
   assert.equal((await ask(t,q,hybrid(async()=>{throw Error('offline')}))).status,502)
 })
-async function dialogue(t,question,choice,role=2) {
+async function dialogue(t,question,choice,role=2,scope) {
   const server=createServer(hybrid(()=>{throw Error('лишний вызов модели')}),true)
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
   const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/answer',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({question,choice,role})
+    body:JSON.stringify({question,choice,role,scope})
   })
   return {status:res.status,...await res.json()}
 }
@@ -104,7 +104,11 @@ for(const [q,options] of [
   assert.deepEqual(first.clarification.options.map(o=>o.code),options)
   assert.equal(first.draft,undefined)
   for(const {code,label} of first.clarification.options){
-    const step=await dialogue(t,q,code)
+    let step=await dialogue(t,q,code)
+    if (['IT-VPN','IT-ACCESS','launch'].includes(code)) {
+      assert.equal(step.clarification.stage,'scope')
+      step=await dialogue(t,q,code,2,'unknown')
+    }
     assert.equal(step.status,200)
     assert.equal(step.draft.original,q)
     assert.equal(step.draft.selection,label)
@@ -120,9 +124,71 @@ test('Уточнение — неподходящий выбор отклонё�
 })
 test('Конкретная проблема не требует повторного выбора',async t=>{
   assert.equal((await dialogue(t,'Не могу работать из дома. Что проверить в VPN?')).source.id,'IT-VPN')
-  const launch=await dialogue(t,'Не запускается 1С из дома')
+  const q='Не запускается 1С из дома'
+  assert.equal((await dialogue(t,q)).clarification.stage,'scope')
+  const launch=await dialogue(t,q,undefined,2,'one')
   assert.equal(launch.source,null)
   assert.equal(launch.draft.recipient,1)
   assert.match(launch.draft.question,/база/)
   assert.equal((await ask(t,'Не могу работать из дома')).body.clarification,undefined)
+})
+for (const q of ['У нас опять всё зависло, работать невозможно.',
+  'Вчера всё работало, а сегодня ничего не открывается.',
+  'Не получается войти в систему', 'Нас не пускает в программу']) {
+  test('Не угадываем сервис и масштаб — '+q,async t=>{
+    const first=await dialogue(t,q)
+    assert.ok(first.clarification.options.some(o=>o.code==='desktop'))
+    const second=await dialogue(t,q,'desktop')
+    assert.equal(second.clarification.stage,'scope')
+    assert.equal(second.source,undefined)
+    const result=await dialogue(t,q,'desktop',2,'unknown')
+    assert.equal(result.draft.recipient,0)
+    assert.equal(result.draft.original,q)
+    assert.equal(result.draft.scope,'Пока не знаю')
+    assert.equal(result.source,null)
+  })
+}
+test('Отдел бухгалтерии не определяет получателя заявки',async t=>{
+  const q='Девочки из бухгалтерии не могут зайти.'
+  const first=await dialogue(t,q)
+  assert.ok(first.clarification.options.some(o=>o.code==='launch'))
+  const result=await dialogue(t,q,'launch')
+  assert.equal(result.draft.scope,'У нескольких сотрудников')
+  assert.equal(result.draft.recipient,1)
+  assert.equal(result.draft.urgent,false)
+})
+test('Масштаб сбоя не спрашиваем дважды',async t=>{
+  for (const [q,label] of [
+    ['Весь отдел не может подключиться к VPN','У всего отдела или у всех'],
+    ['Не запускается 1С только у меня','Только у меня'],
+    ['Принтер не печатает у нескольких сотрудников','У нескольких сотрудников']
+  ]){
+    const {draft}=await dialogue(t,q)
+    assert.equal(draft.scope,label)
+    assert.equal(draft.inferred,true)
+    assert.doesNotMatch(draft.question,/кто ещё|у всех/i)
+  }
+})
+test('Неопределённость и отрицание не равны массовому сбою',async t=>{
+  for (const q of ['VPN не работает не у всех','VPN не работает только у меня или у всех?', 'Не знаю, у всех ли не работает VPN']){
+    assert.equal((await dialogue(t,q)).clarification.stage,'scope')
+  }
+})
+test('Второй шаг задаёт срочность и сохраняет оба уточнения',async t=>{
+  const q='Не могу работать из дома'
+  for(const scope of ['all','one','some','unknown']){
+    const {draft,source}=await dialogue(t,q,'IT-VPN',2,scope)
+    assert.equal(draft.urgent,scope==='all')
+    assert.equal(draft.selection,'Не подключается VPN')
+    assert.equal(draft.original,q)
+    assert.ok(draft.scope)
+    assert.doesNotMatch(draft.question,/Кто ещё/)
+    assert.equal(source.id,'IT-VPN')
+  }
+})
+test('Нельзя пропустить первый шаг или прислать чужой вариант',async t=>{
+  for(const [q,choice,scope] of [
+    ['Всё зависло',undefined,'one'],['Не могу работать из дома','launch','bad'],
+    ['Вопрос к бухгалтеру','ACC-ACT','some'],['VPN не работает у всех',undefined,'one']
+  ]) assert.equal((await dialogue(t,q,choice,0,scope)).status,400)
 })
