@@ -1,4 +1,4 @@
-const norm=s=>s.toLowerCase().replaceAll('ё','е'),group=i=>Math.floor(i/3);
+const norm=s=>s.toLowerCase().replaceAll('ё','е'),group=i=>data[i][6];
 function findArticle(input){
   const text=norm(input);
   let scores=data.map(d=>Array.from(text.matchAll(new RegExp(d[2],'g'))).length);

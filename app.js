@@ -1,16 +1,65 @@
 const $=id=>document.getElementById(id);
-let role=0,seq=0,timer,chosen=-1;
+let role=0,seq=0,revision=0,chosen=-1;
 
-function reset(){clearTimeout(timer);$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
+function reset(){revision++;$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
 function select(r,i=r*3){role=r;[...$('roles').children].forEach((el,k)=>{el.className=k===r?'active':'';el.setAttribute('aria-pressed',String(k===r))});$('pick').replaceChildren(...data.map((d,k)=>new Option(d[0],k)).filter((_,k)=>group(k)===r),new Option('Свой вопрос',-1));$('pick').value=i;$('msg').value=data[i]?.[1]||'';reset()}
 roles.forEach((v,r)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>select(r);$('roles').append(b);$('dest').add(new Option(v,r))});select(0);
 $('pick').onchange=()=>{select(role,+$('pick').value);$('msg').focus()};$('msg').oninput=()=>{$('pick').value=-1;reset()};
 function list(){let n=norm($('search').value.trim());$('list').replaceChildren();data.forEach(([title,sample,keys,answer],i)=>{if(!norm([roles[group(i)],title,sample,answer].join(' ')).includes(n))return;let d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p'),b=document.createElement('button');d.id='faq'+i;s.textContent=title+' · '+roles[group(i)];p.textContent=answer;b.textContent='Разобрать пример';b.onclick=()=>{select(group(i),i);$('msg').focus();$('go').click()};d.append(s,p,b);$('list').append(d)});if(!$('list').children.length){let b=document.createElement('button');b.textContent='Ответа нет. Подготовить обращение';b.onclick=()=>{select(role,-1);$('msg').value=$('search').value;reset();$('go').click();$('make').focus()};$('list').append(b)}}
 $('search').oninput=list;list();
 $('source').onclick=()=>{$('search').value='';list();$('faq'+chosen).open=true};
-$('go').onclick=()=>{reset();let text=norm($('msg').value);$('status').textContent='Ищем по девяти статьям…';$('go').disabled=true;timer=setTimeout(()=>{chosen=findArticle(text);
-const draft=makeTicket($('msg').value,chosen,role);
-let d=data[chosen],r=draft.recipient;$('status').textContent='';$('out').hidden=false;$('out').className='show';$('topic').textContent=d?d[0]:'Точного совпадения нет';$('answer').textContent=d?d[3]:'Передайте вопрос сотруднику. В заявке можно изменить получателя и добавить подробности.';$('source').hidden=!d;$('source').href='#faq'+chosen;$('source').textContent='Открыть статью № '+(chosen+1);$('dest').value=r;$('who').textContent='Рекомендация: '+roles[r]+' · '+(draft.urgent?'проверить срочность в первую очередь':'уточнить срок');$('q').textContent=draft.question;$('original').textContent=draft.original;$('go').disabled=false;if(innerWidth<=800)$('panel').scrollIntoView()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:450)};
+$('go').onclick = async () => {
+  reset()
+  const request = ++revision
+  const question = $('msg').value
+  $('status').textContent = 'Ищем по девяти статьям…'
+  $('go').disabled = true
+  try {
+    let draft, quote
+    if (location.protocol === 'file:') {
+      chosen = findArticle(question)
+      draft = makeTicket(question, chosen, role)
+      quote = data[chosen]?.[3]
+    } else {
+      const response = await fetch('/api/answer', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({question, role}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
+      })
+      const result = await response.json()
+      if (request !== revision) return
+      if (!response.ok) {
+        $('status').textContent = result.error
+        return
+      }
+      draft = result.draft
+      chosen = data.findIndex(row => row[5] === result.source?.id)
+      quote = result.source?.quote
+      if (result.source && (chosen < 0 || !data[chosen][3].includes(quote)))
+        throw new Error('Версии базы различаются')
+    }
+    const article = data[chosen]
+    $('status').textContent = document.documentElement.dataset.hybrid && article
+      ? (quote === article[3] ? 'Точный фрагмент не определён. Показана вся статья.' : 'Цитата из базы знаний.')
+      : ''
+    $('out').hidden = false
+    $('out').className = 'show'
+    $('topic').textContent = article ? article[0] : 'Точного совпадения нет'
+    $('answer').textContent = quote || 'Передайте вопрос сотруднику. В заявке можно изменить получателя и добавить подробности.'
+    $('source').hidden = !article
+    $('source').href = '#faq' + chosen
+    $('source').textContent = article ? 'Открыть статью · ' + article[5] : ''
+    $('dest').value = draft.recipient
+    $('who').textContent = 'Рекомендация: ' + roles[draft.recipient] + ' · ' +
+      (draft.urgent ? 'проверить срочность в первую очередь' : 'уточнить срок')
+    $('q').textContent = draft.question
+    $('original').textContent = draft.original
+    if (innerWidth <= 800) $('panel').scrollIntoView()
+  } catch {
+    if (request === revision) $('status').textContent = 'Не удалось получить ответ от локального сервера. Проверьте запуск и обновите страницу.'
+  } finally {
+    if (request === revision) $('go').disabled = false
+  }
+}
 $('make').onclick=()=>{if($('ticket').hidden){$('num').textContent='ДЕМО-'+String(++seq).padStart(3,'0');$('ticket').hidden=false}$('ticket').scrollIntoView({block:'nearest'})};
 $('confirm').onchange=()=>{$('save').disabled=!$('confirm').checked};$('dest').onchange=$('plan').oninput=()=>{$('confirm').checked=false;$('save').disabled=true};
 $('save').onclick=()=>{let content=['num','topic','original','answer','who','q'].map(k=>$(k).textContent).concat('Получатель: '+roles[+$('dest').value],$('plan').value||'Исполнитель и срок не согласованы').join('\r\n\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}));a.download='KVAN-'+seq+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}

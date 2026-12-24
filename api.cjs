@@ -1,0 +1,61 @@
+const fs = require('node:fs')
+const vm = require('node:vm')
+
+// Одни и те же правила для сервера и автономного index.html.
+const scripts = ['knowledge','search','ticket'].map(name =>
+  fs.readFileSync(__dirname + '/' + name + '.js', 'utf8'))
+const {data, roles, findArticle, makeTicket} = vm.runInNewContext(
+  scripts.join('\n') + '\n;({data, roles, findArticle, makeTicket})')
+
+function verifySource(article, result) {
+  if (!article || result?.id !== article[5] ||
+      typeof result.quote !== 'string' || !result.quote.trim() ||
+      !article[3].includes(result.quote)) {
+    throw new Error('Источник не подтверждён')
+  }
+  return {id: article[5], quote: result.quote}
+}
+
+async function answer({question, role}, selectQuote) {
+  const index = findArticle(question)
+  const draft = makeTicket(question, index, role)
+  const article = data[index]
+  if (!article) return {source: null, draft}
+  const passage = {id: article[5], quote: article[3]}
+  // Адаптер получает только вопрос и найденную статью.
+  const result = selectQuote ? await selectQuote(question, passage) : passage
+  if (result === null) return {source:null, draft:makeTicket(question,-1,role)}
+  return {source: verifySource(article, result), draft}
+}
+
+async function handle(req, res, selectQuote) {
+  function send(status, value) {
+    res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
+    res.end(JSON.stringify(value))
+  }
+  if (req.method !== 'POST') return send(405, {error:'Нужен POST'})
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json')
+    return send(415, {error:'Нужен JSON'})
+  let input
+  try {
+    let size = 0
+    const chunks = []
+    for await (const chunk of req) {
+      size += chunk.length
+      if (size > 16384) return send(413, {error:'Слишком большой запрос'})
+      chunks.push(chunk)
+    }
+    input = JSON.parse(Buffer.concat(chunks).toString())
+  } catch {
+    return send(400, {error:'Некорректный JSON'})
+  }
+  if (typeof input?.question !== 'string' || !input.question.trim() ||
+      input.question.length > 1800 || !Number.isInteger(input.role) || !roles[input.role])
+    return send(400, {error:'Проверьте роль и вопрос (до 1800 символов)'})
+  try {
+    send(200, await answer(input, selectQuote))
+  } catch {
+    send(502, {error:'Не удалось получить подтверждённый ответ. Попробуйте позже.'})
+  }
+}
+module.exports = {handle,answer,data}

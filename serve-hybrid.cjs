@@ -1,0 +1,5 @@
+const {createServer}=require('./serve-local.cjs')
+const {hybrid}=require('./hybrid.cjs')
+const {selectQuote}=require('./ollama.cjs')
+const pick=hybrid((q,p)=>selectQuote(q,p,'qwen3:1.7b'))
+createServer(pick,true).listen(4607,'127.0.0.1')
