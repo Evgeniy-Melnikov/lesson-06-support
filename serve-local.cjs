@@ -5,13 +5,19 @@ const files = new Map([
   ['/','index.html'], ['/index.html','index.html'], ['/style.css','style.css'],
   ...['knowledge','search','ticket','app'].map(name => ['/'+name+'.js',name+'.js'])
 ])
-const {createWindow}=require('./limits.cjs')
-const {handle} = require('./api.cjs')
-function createServer(selectQuote, experimental=false) {
-const retryAfter=createWindow()
-return http.createServer({headersTimeout:5000,requestTimeout:10000,connectionsCheckingInterval:1000},(req,res)=>{
+const {createHandler}=require('./handler.cjs')
+function createServer(selectQuote, experimental=false, handle=createHandler({selectQuote,experimental})) {
+return http.createServer({headersTimeout:5000,requestTimeout:10000,connectionsCheckingInterval:1000},async (req,res)=>{
   if (req.headers.host !== '127.0.0.1:'+req.socket.localPort) return res.writeHead(404).end()
-  if (req.url === '/api/answer') return handle(req,res,selectQuote,experimental,retryAfter)
+  if (req.url === '/api/answer') {
+    try {
+      const response=await handle({method:req.method,headers:req.headers,body:req})
+      const content=await response.text()
+      return res.writeHead(response.status,Object.fromEntries(response.headers)).end(content)
+    } catch {
+      return res.writeHead(500).end()
+    }
+  }
   const file = files.get(req.url)
   if (!file) return res.writeHead(404).end()
   fs.readFile(assets+'/'+file,(err,data)=>{

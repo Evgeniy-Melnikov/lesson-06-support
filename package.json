@@ -4,15 +4,16 @@
   "private": true,
   "description": "КВАН — учебная служба поддержки",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
-    "test": "node --test test.cjs build.test.cjs limits.test.cjs",
+    "test": "node --test test.cjs build.test.cjs limits.test.cjs hosted.test.cjs",
     "test:load": "node load-test.cjs",
     "check:kb": "node check-kb.cjs",
     "build": "node build.cjs",
     "start": "node serve-local.cjs",
     "start:hybrid": "node serve-hybrid.cjs",
+    "preview:hosted": "node preview-hosted.mjs",
     "preview": "node dist/preview.cjs"
   }
 }

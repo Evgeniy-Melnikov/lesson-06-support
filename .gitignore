@@ -1,6 +1,7 @@
 .env*
 !.env.example
 node_modules/
+.vercel/
 dist/
 *.bundle
 *.log
