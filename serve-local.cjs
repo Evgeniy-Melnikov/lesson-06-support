@@ -1,5 +1,6 @@
 const http = require('node:http')
 const fs = require('node:fs')
+const assets = require('./assets.cjs')
 const files = new Map([
   ['/','index.html'], ['/index.html','index.html'], ['/style.css','style.css'],
   ...['knowledge','search','ticket','app'].map(name => ['/'+name+'.js',name+'.js'])
@@ -11,7 +12,7 @@ return http.createServer((req,res)=>{
   if (req.url === '/api/answer') return handle(req,res,selectQuote,experimental)
   const file = files.get(req.url)
   if (!file) return res.writeHead(404).end()
-  fs.readFile(__dirname+'/'+file,(err,data)=>{
+  fs.readFile(assets+'/'+file,(err,data)=>{
     if (err) return res.writeHead(500).end()
     if(experimental && file==='index.html'){
       data=data.toString().replace('<html lang="ru">','<html lang="ru" data-hybrid="true">')

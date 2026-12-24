@@ -1,9 +1,10 @@
 const fs = require('node:fs')
 const vm = require('node:vm')
+const assets = require('./assets.cjs')
 
 // Одни и те же правила для сервера и автономного index.html.
 const scripts = ['knowledge','search','ticket'].map(name =>
-  fs.readFileSync(__dirname + '/' + name + '.js', 'utf8'))
+  fs.readFileSync(assets + '/' + name + '.js', 'utf8'))
 const {data, roles, findArticle, makeTicket} = vm.runInNewContext(
   scripts.join('\n') + '\n;({data, roles, findArticle, makeTicket})')
 
