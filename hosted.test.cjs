@@ -2,6 +2,8 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {data}=require('./api.cjs')
 const {hostedMode,localModel}=require('./config.cjs')
+// Изолируем тесты от окружения пользователя и CI.
+process.env.KVAN_HOSTED_MODE='rules'
 const endpoint='https://example.invalid/api/answer'
 async function call(t,opts){
   t.mock.method(globalThis,'fetch',()=>{throw Error('Запрещён внешний вызов')})
@@ -45,7 +47,7 @@ test('При отключённой функции настройки и их з
   const old=process.env.KVAN_HOSTED_MODE
   try{
     process.env.KVAN_HOSTED_MODE='private-test-value'
-    const res=await call(t,json('{}'))
+    const res=await require('./hosted.cjs').createHosted(process.env)(new Request(endpoint,json('{}')))
     assert.equal(res.status,503)
     assert.doesNotMatch(await res.text(),/private-test-value|KVAN_/)
   }finally{

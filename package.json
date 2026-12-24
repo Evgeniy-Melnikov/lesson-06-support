@@ -7,7 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "node --test test.cjs build.test.cjs limits.test.cjs hosted.test.cjs",
+    "test": "node --test test.cjs build.test.cjs limits.test.cjs hosted.test.cjs gateway.test.cjs",
     "test:load": "node load-test.cjs",
     "check:kb": "node check-kb.cjs",
     "build": "node build.cjs",

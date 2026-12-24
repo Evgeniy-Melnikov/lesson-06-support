@@ -1,5 +1,7 @@
 // Локальная проверка браузерной сборки с той же точкой входа, что у функции.
-import entry from './api/answer.mjs'
+// Принудительно оставляем предпросмотр без внешних запросов.
+process.env.KVAN_HOSTED_MODE='rules'
+const {default:entry}=await import('./api/answer.mjs')
 import local from './dist/serve-local.cjs'
 
 function hosted({method,headers,body}){

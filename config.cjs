@@ -7,6 +7,13 @@ function localModel(env=process.env){
 }
 function hostedMode(env=process.env){
   const mode=env.KVAN_HOSTED_MODE??'rules'
-  return mode==='rules'?'rules':'disabled'
+  return ['rules','gateway'].includes(mode)?mode:'disabled'
 }
-module.exports={localModel,hostedMode}
+function gatewaySettings(env){
+  const model=env.KVAN_GATEWAY_MODEL
+  const key=env.AI_GATEWAY_API_KEY
+  if(typeof model!=='string'||model.length>160||!/^[a-z0-9._-]+\/[a-z0-9._:-]+$/i.test(model))return null
+  if(typeof key!=='string'||!key||/\s/.test(key))return null
+  return {model,key}
+}
+module.exports={localModel,hostedMode,gatewaySettings}

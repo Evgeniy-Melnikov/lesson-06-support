@@ -45,7 +45,7 @@ async function searchAnswer(choice, scope) {
     } else {
       const response = await fetch('/api/answer', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({question, role, choice, scope}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 25000 : 8000)
+        body: JSON.stringify({question, role, choice, scope}), signal: AbortSignal.timeout(25000)
       })
       const result = await response.json()
       if (request !== revision) return
