@@ -16,8 +16,9 @@ function verifySource(article, result) {
   return {id: article[5], quote: result.quote}
 }
 
-async function answer({question, role}, selectQuote) {
-  const index = findArticle(question)
+const {normalizeQuery} = require('./intent.cjs')
+async function answer({question, role}, selectQuote, experimental=false) {
+  const index = findArticle(experimental ? normalizeQuery(question) : question, experimental)
   const draft = makeTicket(question, index, role)
   const article = data[index]
   if (!article) return {source: null, draft}
@@ -33,6 +34,8 @@ const {clarify,scopeFor} = require('./dialog.cjs')
 function clarifyAnswer(input) {
   const {question,role,choice} = input
   const flow = clarify(question)
+  if (flow?.unsupported && choice===undefined && input.scope===undefined)
+    return {source:null,draft:makeTicket(question,-1,role)}
   if (input.scope !== undefined && choice === undefined && !flow?.direct)
     return {error:'Сначала выберите проблему.'}
   if (choice === undefined && !flow?.direct) {
@@ -40,11 +43,13 @@ function clarifyAnswer(input) {
   }
   const option = choice === undefined ? flow.direct : flow?.options?.find(o=>o.code===choice)
   if (!option) return {error:'Уточнение не подходит к вопросу. Повторите поиск.'}
-  const scope = scopeFor(question,option,input.scope)
+  // Не переносим масштаб одного сбоя на другую тему.
+  const scope = scopeFor(flow?.multiple ? '' : question,option,input.scope)
   if (scope.invalid) return {error:'Проверьте выбранный масштаб сбоя.'}
   if (scope.clarification) return {clarification:scope.clarification}
   const index = data.findIndex(row=>row[5]===option.code)
   const draft = makeTicket(question,index,option.recipient ?? role)
+  if (flow?.multiple) draft.multiple=true
   if (option.details) Object.assign(draft,{question:option.details,handoff:true})
   if (choice !== undefined || scope.value) draft.selection = option.label
   if (scope.value) {
@@ -85,7 +90,7 @@ async function handle(req, res, selectQuote, experimental=false) {
   try {
     const step = experimental ? clarifyAnswer(input) : null
     if (step) return send(step.error ? 400 : 200,step)
-    send(200, await answer(input, selectQuote))
+    send(200, await answer(input, selectQuote, experimental))
   } catch {
     send(502, {error:'Не удалось получить подтверждённый ответ. Попробуйте позже.'})
   }

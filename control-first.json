@@ -1,0 +1,62 @@
+[
+  {
+    "question": "Бумага есть, а печати нет. Что проверить на принтере?",
+    "expected": "IT-PRINT",
+    "ok": true,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Только у меня не открывается 1С после обеда",
+    "expected": "launch",
+    "ok": true,
+    "actual": "Не запускается 1С / 1С"
+  },
+  {
+    "question": "Как получить ещё один экземпляр акта?",
+    "expected": "ACC-ACT",
+    "ok": true,
+    "actual": "ACC-ACT / Бухгалтер"
+  },
+  {
+    "question": "ВПН не работает, а ещё пришлите акт за январь",
+    "expected": "IT-VPN+ACC-ACT",
+    "ok": true,
+    "actual": "Выбор → IT-VPN / Админ или ACC-ACT / Бухгалтер"
+  },
+  {
+    "question": "Не проводится накладная и требуется новый счёт на оплату",
+    "expected": "1C-DOC+ACC-INVOICE",
+    "ok": true,
+    "actual": "Выбор → 1C-DOC / 1С или ACC-INVOICE / Бухгалтер"
+  },
+  {
+    "question": "Дайте доступ на чтение к папке с инструкциями",
+    "expected": "IT-ACCESS",
+    "ok": true,
+    "actual": "IT-ACCESS / Админ"
+  },
+  {
+    "question": "Работаю из дома, не удаётся войти в систему",
+    "expected": "IT-VPN?",
+    "ok": true,
+    "actual": "Выбор → IT-VPN / Админ"
+  },
+  {
+    "question": "Закрытие месяца остановилось. С чего начать поиск ошибки?",
+    "expected": "1C-MONTH",
+    "ok": true,
+    "actual": "1C-MONTH / 1С"
+  },
+  {
+    "question": "Объясните правила игры в шахматы",
+    "expected": "-",
+    "ok": true,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Когда открывается выставка живописи?",
+    "expected": "-",
+    "ok": false,
+    "actual": "ACC-INVOICE / Бухгалтер"
+  }
+]

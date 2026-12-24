@@ -192,3 +192,30 @@ test('Нельзя пропустить первый шаг или присла�
     ['Вопрос к бухгалтеру','ACC-ACT','some'],['VPN не работает у всех',undefined,'one']
   ]) assert.equal((await dialogue(t,q,choice,0,scope)).status,400)
 })
+test('Омонимы — выставка и счёт за услуги',async t=>{
+  for(const q of ['Где выставка картин?', 'Как выставить оценку за урок?']){
+    const r=await dialogue(t,q)
+    assert.equal(r.source,null)
+  }
+  assert.equal((await dialogue(t,'Что указать, чтобы выставить счёт?')).source.id,'ACC-INVOICE')
+})
+test('Связанные детали не требуют двух заявок',async t=>{
+  const r=await dialogue(t,'Было обновление 1С, теперь ошибка закрытия месяца. Где протокол?')
+  assert.equal(r.source.id,'1C-MONTH')
+})
+test('Несколько тем — выбор и независимые получатели',async t=>{
+  const q='У всех не работает VPN, ещё нужен счёт на оплату'
+  const first=await dialogue(t,q)
+  assert.equal(first.clarification.multiple,true)
+  assert.equal((await dialogue(t,q,'IT-VPN',2,'all')).draft.recipient,0)
+  const bill=await dialogue(t,q,'ACC-INVOICE',0)
+  assert.equal(bill.draft.recipient,2)
+  assert.equal(bill.draft.scope,undefined)
+  assert.equal((await dialogue(t,q,'launch')).status,400)
+})
+test('При исправлении опечатки сохраняем исходный текст',async t=>{
+  const q='Не открывается 1 C только у меня'
+  const r=await dialogue(t,q)
+  assert.equal(r.draft.original,q)
+  assert.equal(r.draft.recipient,1)
+})

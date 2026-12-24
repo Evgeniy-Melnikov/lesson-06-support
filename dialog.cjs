@@ -1,10 +1,14 @@
 // Варианты задаёт сервер. Браузер возвращает только код выбранного ответа.
+const {normalizeQuery,unrelated,splitTopics}=require('./intent.cjs')
 function clarify(question) {
-  const q = question.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ')
+  const q = normalizeQuery(question)
+  if (unrelated(q)) return {unsupported:true}
   const other = {code:'other', label:'Другая проблема', details:'Опишите, что хотели сделать и на каком шаге возникла проблема.'}
   const launch = {code:'launch', label:'Не запускается 1С', recipient:1,
     details:'Какая база 1С не открывается? Что появляется на экране при запуске?'}
   const prompt = (title, ...options) => ({title, options:[...options,other]})
+  const topics = splitTopics(q,launch)
+  if (topics.length>1) return {...prompt('В обращении несколько тем. С какой начнём?',...topics),multiple:true}
   const vpn = {code:'IT-VPN',label:'Не подключается VPN'}
   const folder = {code:'IT-ACCESS',label:'Нет доступа к общей папке'}
   const desktop = {code:'desktop',label:'Зависает компьютер',recipient:0,
@@ -31,10 +35,10 @@ function clarify(question) {
       {code:'ACC-ACT',label:'Нужна копия акта'},
       {code:'ACC-INVOICE',label:'Нужен счёт на оплату'},
       {code:'ACC-PAYMENT',label:'Нужно сверить платёж'})
-  if (/все (?:опять )?(?:завис|висит|сломал|тормоз|не работа)|ничего не (?:открыва|работа|запуска)|работать невозможно|не (?:могут|получается|удается) (?:войти|зайти|подключиться)|не пускает|не заходит|не входит/.test(q))
+  if (/все (?:опять )?(?:завис|повис|висит|сломал|тормоз|не работа)|ничего не (?:открыва|работа|запуска)|работать невозможно|не (?:могут|получается|удается) (?:войти|зайти|подключиться)|не пускает|не заходит|не входит/.test(q))
     return prompt('Что именно не работает?',desktop,launch,vpn,folder)
   if (/(из дома|на дому|удаленк|удаленно|удаленный доступ|не могу (?:войти|зайти|подключиться))/.test(q)
-      && /не могу|не работа|нет доступа|не получа|не уда|помог|проблем|не заходит|не подключ/.test(q))
+      && /не могу|не работа|нет доступа|не получа|не выходит|не уда|помог|проблем|не заходит|не подключ/.test(q))
     return prompt('С чем возникла проблема?',vpn,launch,folder)
   return null
 }
@@ -51,8 +55,8 @@ function scopeFor(question, option, requested) {
   }
   const q = question.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ')
   const hints = [
-    /только (?:у )?(?:меня|я)|на одном компьютере|у одного сотрудника/,
-    /у нескольких|несколько (?:коллег|сотрудни)|у двоих|у троих|(?:девочки из бухгалтерии|коллеги) не могут/,
+    /у меня одного|у меня одной|только (?:у )?(?:меня|я)|на одном компьютере|у одного сотрудника/,
+    /у двух|у нескольких|несколько (?:коллег|сотрудни)|у двоих|у троих|(?:девочки из бухгалтерии|коллеги) не могут/,
     /весь отдел|всего отдела|всем отделом|у всех|все сотрудники|вся бухгалтерия/
   ]
   const hits = scopes.filter((_,i)=>hints[i]?.test(q))

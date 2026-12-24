@@ -1,0 +1,302 @@
+[
+  {
+    "question": "Не печатает принтр на ресепшене",
+    "expected": "IT-PRINT",
+    "ok": true,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "ВПН не подклчается с ноутбука",
+    "expected": "IT-VPN",
+    "ok": true,
+    "actual": "IT-VPN / Админ"
+  },
+  {
+    "question": "Нужны права на общую папку для стажёра",
+    "expected": "IT-ACCESS",
+    "ok": true,
+    "actual": "IT-ACCESS / Админ"
+  },
+  {
+    "question": "В 1C не провдится накладная",
+    "expected": "1C-DOC",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Что согласовать до обнавления базы 1с?",
+    "expected": "1C-UPDATE",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Пришлите дубликат акта за май",
+    "expected": "ACC-ACT",
+    "ok": true,
+    "actual": "ACC-ACT / Бухгалтер"
+  },
+  {
+    "question": "Нужен счот на услуги за июнь",
+    "expected": "ACC-INVOICE",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Платёжка ушла, деньги у вас не видны",
+    "expected": "ACC-PAYMENT",
+    "ok": true,
+    "actual": "ACC-PAYMENT / Бухгалтер"
+  },
+  {
+    "question": "Не открывается 1 C на ноутбуке",
+    "expected": "launch",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "МФУ не печатает из отдела кадров",
+    "expected": "IT-PRINT",
+    "ok": true,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Утром всё повисло, спасайте",
+    "expected": "desktop?",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "У коллег не получается зайти",
+    "expected": "launch?",
+    "ok": true,
+    "actual": "Выбор → Не запускается 1С / 1С"
+  },
+  {
+    "question": "Из дома работать не выходит",
+    "expected": "IT-VPN?",
+    "ok": false,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "После обеда вообще ничего не запускается",
+    "expected": "desktop?",
+    "ok": true,
+    "actual": "Выбор → Зависает компьютер / Админ"
+  },
+  {
+    "question": "В бухгалтерии жалуются, что не пускает",
+    "expected": "launch?",
+    "ok": true,
+    "actual": "Выбор → Не запускается 1С / 1С"
+  },
+  {
+    "question": "Не могу войти, окно пропало",
+    "expected": "IT-ACCESS?",
+    "ok": true,
+    "actual": "Выбор → IT-ACCESS / Админ"
+  },
+  {
+    "question": "Помогите с ошибкой в 1С, пожалуйста",
+    "expected": "1C-DOC?",
+    "ok": true,
+    "actual": "Выбор → 1C-DOC / 1С"
+  },
+  {
+    "question": "Можно вопрос к бухгалтеру по документам?",
+    "expected": "ACC-INVOICE?",
+    "ok": true,
+    "actual": "Выбор → ACC-INVOICE / Бухгалтер"
+  },
+  {
+    "question": "С утра всё тормозит и виснет",
+    "expected": "desktop?",
+    "ok": true,
+    "actual": "Выбор → Зависает компьютер / Админ"
+  },
+  {
+    "question": "Не удаётся подключиться, что делать?",
+    "expected": "IT-VPN?",
+    "ok": true,
+    "actual": "Выбор → IT-VPN / Админ"
+  },
+  {
+    "question": "Принтер не печатает и не запускается 1С",
+    "expected": "IT-PRINT+launch",
+    "ok": false,
+    "actual": "Масштаб"
+  },
+  {
+    "question": "Не работает VPN, ещё нужен счёт на оплату",
+    "expected": "IT-VPN+ACC-INVOICE",
+    "ok": false,
+    "actual": "Масштаб"
+  },
+  {
+    "question": "Нужен доступ к папке и копия акта",
+    "expected": "IT-ACCESS+ACC-ACT",
+    "ok": false,
+    "actual": "IT-ACCESS / Админ"
+  },
+  {
+    "question": "В 1С не проводится документ, а принтер не печатает",
+    "expected": "1C-DOC+IT-PRINT",
+    "ok": false,
+    "actual": "Масштаб"
+  },
+  {
+    "question": "Пришлите акт и выставьте новый счёт",
+    "expected": "ACC-ACT+ACC-INVOICE",
+    "ok": false,
+    "actual": "ACC-INVOICE / Бухгалтер"
+  },
+  {
+    "question": "Не подключается ВПН и завис принтер",
+    "expected": "IT-VPN+IT-PRINT",
+    "ok": false,
+    "actual": "Масштаб"
+  },
+  {
+    "question": "Не закрывается месяц, ещё потеряли акт за март",
+    "expected": "1C-MONTH+ACC-ACT",
+    "ok": false,
+    "actual": "1C-MONTH / 1С"
+  },
+  {
+    "question": "1С не открывается и нет доступа к общей папке",
+    "expected": "launch+IT-ACCESS",
+    "ok": false,
+    "actual": "Масштаб"
+  },
+  {
+    "question": "Согласовать обновление 1С и починить VPN",
+    "expected": "1C-UPDATE+IT-VPN",
+    "ok": false,
+    "actual": "IT-VPN / Админ"
+  },
+  {
+    "question": "Сверьте платёж, заодно проверьте принтер",
+    "expected": "ACC-PAYMENT+IT-PRINT",
+    "ok": false,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Соединение с VPN пропало у всех",
+    "expected": "IT-VPN",
+    "ok": true,
+    "actual": "IT-VPN / Админ"
+  },
+  {
+    "question": "У меня одного не печатает сетевой принтер",
+    "expected": "IT-PRINT",
+    "ok": true,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Кто согласует права на папку проекта?",
+    "expected": "IT-ACCESS",
+    "ok": true,
+    "actual": "IT-ACCESS / Админ"
+  },
+  {
+    "question": "У двух сотрудников 1С не запускается",
+    "expected": "launch",
+    "ok": true,
+    "actual": "Не запускается 1С / 1С"
+  },
+  {
+    "question": "После обновления ошибка закрытия месяца. Где протокол?",
+    "expected": "1C-MONTH",
+    "ok": true,
+    "actual": "1C-MONTH / 1С"
+  },
+  {
+    "question": "Реализация не проводится, какой датой проверить документ?",
+    "expected": "1C-DOC",
+    "ok": true,
+    "actual": "1C-DOC / 1С"
+  },
+  {
+    "question": "Какие версии передать перед обновлением 1С?",
+    "expected": "1C-UPDATE",
+    "ok": true,
+    "actual": "1C-UPDATE / 1С"
+  },
+  {
+    "question": "Не вижу акт в ЭДО за прошлый год",
+    "expected": "ACC-ACT",
+    "ok": true,
+    "actual": "ACC-ACT / Бухгалтер"
+  },
+  {
+    "question": "Что указать для нового счёта на обслуживание?",
+    "expected": "ACC-INVOICE",
+    "ok": true,
+    "actual": "ACC-INVOICE / Бухгалтер"
+  },
+  {
+    "question": "Как сверить оплату по счёту, если платёж потерялся?",
+    "expected": "ACC-PAYMENT",
+    "ok": true,
+    "actual": "ACC-PAYMENT / Бухгалтер"
+  },
+  {
+    "question": "Кто забил гол и какой сейчас счёт?",
+    "expected": "-",
+    "ok": false,
+    "actual": "ACC-INVOICE / Бухгалтер"
+  },
+  {
+    "question": "В какой стране делают лазерные принтеры?",
+    "expected": "-",
+    "ok": false,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Какой акт у этого спектакля последний?",
+    "expected": "-",
+    "ok": false,
+    "actual": "ACC-ACT / Бухгалтер"
+  },
+  {
+    "question": "Сколько лет компании 1С?",
+    "expected": "-",
+    "ok": true,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Хочу обновить гардероб на осень",
+    "expected": "-",
+    "ok": false,
+    "actual": "1C-UPDATE / 1С"
+  },
+  {
+    "question": "В какой очереди получать паспорт?",
+    "expected": "-",
+    "ok": false,
+    "actual": "IT-PRINT / Админ"
+  },
+  {
+    "question": "Подскажите рецепт сырников",
+    "expected": "-",
+    "ok": true,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Можно забронировать столик на субботу?",
+    "expected": "-",
+    "ok": true,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Сколько стоит лицензия VPN на год?",
+    "expected": "-",
+    "ok": true,
+    "actual": "Без статьи / Бухгалтер"
+  },
+  {
+    "question": "Когда будет следующий квартал Луны?",
+    "expected": "-",
+    "ok": false,
+    "actual": "ACC-INVOICE / Бухгалтер"
+  }
+]
