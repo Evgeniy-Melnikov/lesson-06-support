@@ -81,7 +81,9 @@ test('Гибрид: синонимы, отказ и неоднозначност
 })
 test('Гибрид: при неопределённости проверяем выбор модели',async t=>{
   const q='VPN упал'
-  assert.equal((await ask(t,q,hybrid(async()=>null))).body.source.quote,data[0][3])
+  const refusal=await ask(t,q,hybrid(async()=>null))
+  assert.equal(refusal.body.source,null)
+  assert.equal(refusal.body.outcome,'no_answer')
   assert.equal((await ask(t,q,hybrid(async()=>({id:'IT-VPN',quote:'Выдумка'})))).status,502)
   assert.equal((await ask(t,q,hybrid(async()=>{throw Error('offline')}))).status,502)
 })
@@ -279,3 +281,44 @@ test('Черновик без описания и срока остаётся д
 test('В просмотре сохраняются переносы строк и символы разметки',()=>{
   assert.ok(formatTicket({...previewFields,description:'<тест>\r\nСтрока 2'}).includes('<тест>\nСтрока 2'))
 })
+test('Гибрид различает выбор правила, неоднозначность и отсутствие темы',async t=>{
+  const pick=hybrid(()=>{throw Error('Модель не нужна')})
+  for(const [q,expected] of [
+    ['Что записать при сбое VPN?','rule_quote'],
+    ['Что записать и кому сообщить про VPN?','ambiguous'],
+    ['Какого цвета логотип VPN?','no_match'],
+    ['Что приготовить на ужин?','no_match']
+  ]){
+    const {body}=await ask(t,q,pick)
+    assert.equal(body.outcome,expected)
+    if(expected==='no_match')assert.equal(body.source,null)
+  }
+})
+test('Отказ модели не возвращает статью и сохраняет вопрос',async t=>{
+  const q='Где найти серийный номер принтера?'
+  const {status,body}=await ask(t,q,hybrid(async()=>null),1)
+  assert.equal(status,200)
+  assert.equal(body.outcome,'no_answer')
+  assert.equal(body.source,null)
+  assert.equal(body.draft.original,q)
+  assert.equal(body.draft.recipient,1)
+  assert.ok(!JSON.stringify(body).includes(data[1][3]))
+})
+test('Дословный ответ модели помечен отдельно от ответа по правилам',async t=>{
+  const quote='Проверьте интернет и состояние VPN.'
+  const {body}=await ask(t,'VPN упал',hybrid((q,p)=>({id:p.id,quote})))
+  assert.deepEqual(body.source,{id:'IT-VPN',quote})
+  assert.equal(body.outcome,'model_quote')
+})
+const {ModelFailure}=require('./model.cjs')
+for(const [kind,statusCode] of [['unavailable',503],['timeout',504],['invalid',502]]){
+  test('Имитация ошибки с сохранением черновика — '+kind,async t=>{
+    const model=kind==='invalid' ? ()=>({id:'IT-VPN',quote:'Проверьте'}) : ()=>{throw new ModelFailure(kind)}
+    const {status,body}=await ask(t,'VPN упал',hybrid(model))
+    assert.equal(status,statusCode)
+    assert.equal(body.outcome,kind)
+    assert.equal(body.source,null)
+    assert.equal(body.draft.original,'VPN упал')
+    assert.ok(body.error && !body.error.includes('127.0.0.1'))
+  })
+}

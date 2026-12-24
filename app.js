@@ -37,7 +37,7 @@ async function searchAnswer(choice, scope) {
   $('status').textContent = 'Ищем по девяти статьям…'
   $('go').disabled = true
   try {
-    let draft, quote
+    let draft, quote, outcome, serviceError
     if (location.protocol === 'file:') {
       chosen = findArticle(question)
       draft = makeTicket(question, chosen, role)
@@ -49,7 +49,10 @@ async function searchAnswer(choice, scope) {
       })
       const result = await response.json()
       if (request !== revision) return
-      if (!response.ok) {
+      outcome = result.outcome
+      if (!response.ok && result.draft && ['unavailable','timeout','invalid'].includes(outcome)) {
+        serviceError = result.error
+      } else if (!response.ok) {
         $('status').textContent = result.error
         return
       }
@@ -61,15 +64,22 @@ async function searchAnswer(choice, scope) {
         throw new Error('Версии базы различаются')
     }
     const article = data[chosen]
-    $('status').textContent = document.documentElement.dataset.hybrid && article
-      ? (quote === article[3] ? 'Точный фрагмент не определён. Показана вся статья.' : 'Цитата из базы знаний.')
-      : ''
+    const messages = {
+      ambiguous:'Поиск не выделил одно предложение. Показана вся статья без обращения к ИИ.',
+      model_quote:'ИИ выбрал цитату из базы знаний.',
+      rule_quote:'Цитата найдена по правилам без обращения к ИИ.',
+      no_answer:'Модель не нашла ответа в статье. Статья не показана.',
+      no_match:'Подходящей статьи нет.'
+    }
+    $('status').textContent = serviceError || messages[outcome] || ''
     $('out').hidden = false
     $('out').className = 'show'
-    $('topic').textContent = article ? article[0] : 'Точного совпадения нет'
+    $('topic').textContent = article ? article[0] :
+      (serviceError || outcome === 'no_answer' ? 'Передать специалисту' : 'Точного совпадения нет')
     $('answer').textContent = quote || 'Передайте вопрос сотруднику. В заявке можно изменить получателя и добавить подробности.'
     $('source').hidden = !article
-    $('source').href = '#faq' + chosen
+    if (article) $('source').href = '#faq' + chosen
+    else $('source').removeAttribute('href')
     $('source').textContent = article ? 'Открыть статью · ' + article[5] : ''
     $('dest').value = draft.recipient
     $('who').textContent = 'Рекомендация: ' + roles[draft.recipient] + ' · ' +

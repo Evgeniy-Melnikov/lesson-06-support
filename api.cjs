@@ -17,17 +17,19 @@ function verifySource(article, result) {
   return {id: article[5], quote: result.quote}
 }
 
+const {ModelFailure}=require('./model.cjs')
 const {normalizeQuery} = require('./intent.cjs')
 async function answer({question, role}, selectQuote, experimental=false) {
   const index = findArticle(experimental ? normalizeQuery(question) : question, experimental)
   const draft = makeTicket(question, index, role)
   const article = data[index]
-  if (!article) return {source: null, draft}
+  if (!article) return {outcome:'no_match',source: null, draft}
   const passage = {id: article[5], quote: article[3]}
   // Адаптер получает только вопрос и найденную статью.
-  const result = selectQuote ? await selectQuote(question, passage) : passage
-  if (result === null) return {source:null, draft:makeTicket(question,-1,role)}
-  return {source: verifySource(article, result), draft}
+  const result = selectQuote ? await selectQuote(experimental ? normalizeQuery(question) : question, passage) : passage
+  if (result === null || result?.outcome === 'no_match')
+    return {outcome:result === null ? 'no_answer' : 'no_match',source:null,draft:makeTicket(question,-1,role)}
+  return {outcome:result.outcome || 'article',source:verifySource(article,result),draft}
 }
 
 const {clarify,scopeFor} = require('./dialog.cjs')
@@ -36,7 +38,7 @@ function clarifyAnswer(input) {
   const {question,role,choice} = input
   const flow = clarify(question)
   if (flow?.unsupported && choice===undefined && input.scope===undefined)
-    return {source:null,draft:makeTicket(question,-1,role)}
+    return {outcome:'no_match',source:null,draft:makeTicket(question,-1,role)}
   if (input.scope !== undefined && choice === undefined && !flow?.direct)
     return {error:'Сначала выберите проблему.'}
   if (choice === undefined && !flow?.direct) {
@@ -93,7 +95,11 @@ async function handle(req, res, selectQuote, experimental=false) {
     const step = experimental ? clarifyAnswer(input) : null
     if (step) return send(step.error ? 400 : 200,step)
     send(200, await answer(input, selectQuote, experimental))
-  } catch {
+  } catch (error) {
+    if (error instanceof ModelFailure) {
+      return send(error.status,{outcome:error.kind,error:error.message,source:null,
+        draft:makeTicket(input.question,-1,input.role)})
+    }
     send(502, {error:'Не удалось получить подтверждённый ответ. Попробуйте позже.'})
   }
 }

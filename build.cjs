@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const {checkKnowledge} = require('./check-kb.cjs')
 
 const assets=['index.html','style.css','knowledge.js','search.js','ticket.js','app.js']
-const backend=['api.cjs','serve-local.cjs','serve-hybrid.cjs','intent.cjs','dialog.cjs','hybrid.cjs','ollama.cjs']
+const backend=['api.cjs','serve-local.cjs','serve-hybrid.cjs','intent.cjs','dialog.cjs','hybrid.cjs','ollama.cjs','model.cjs']
 const output=path.join(__dirname,'dist')
 
 function checkTree(dir, allowed) {
