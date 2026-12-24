@@ -334,7 +334,7 @@ test('Пробелы и отсутствие роли не считаются з
   assert.equal(readiness({...complete,description:'  ',role:null}).missing.length,2)
   const result=readiness({...complete,fields:{service:'VPN',scope:' \t'}})
   assert.equal(result.ready,false)
-  assert.equal(result.question,'Кого затронул сбой?')
+  assert.equal(result.question,'Когда произошёл сбой?')
 })
 test('Смена роли исключает поля администратора',()=>{
   const result=readiness({...complete,role:2})
