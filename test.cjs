@@ -322,3 +322,26 @@ for(const [kind,statusCode] of [['unavailable',503],['timeout',504],['invalid',5
     assert.ok(body.error && !body.error.includes('127.0.0.1'))
   })
 }
+
+const readiness = require('node:vm').runInNewContext(
+  ['knowledge','ticket'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n')+'\n;ticketReadiness')
+const complete = {description:'Сбой',role:0,fields:{service:'VPN',scope:'Отдел'},confirmed:true}
+test('Полная заявка требует подтверждения',()=>{
+  assert.equal(readiness(complete).ready,true)
+  assert.equal(readiness({...complete,confirmed:false}).ready,false)
+})
+test('Пробелы и отсутствие роли не считаются заполнением',()=>{
+  assert.equal(readiness({...complete,description:'  ',role:null}).missing.length,2)
+  const result=readiness({...complete,fields:{service:'VPN',scope:' \t'}})
+  assert.equal(result.ready,false)
+  assert.equal(result.question,'Кого затронул сбой?')
+})
+test('Смена роли исключает поля администратора',()=>{
+  const result=readiness({...complete,role:2})
+  assert.equal(result.ready,false)
+  assert.equal(result.missing.join(', '),'Вид документа, Период')
+})
+test('Для 1С достаточно описать ожидаемый результат, для бухгалтерии нужен период',()=>{
+  assert.equal(readiness({...complete,role:1,fields:{configuration:'УТ',result:'Провести акт'}}).ready,true)
+  assert.equal(readiness({...complete,role:2,fields:{document:'Акт',period:'Март'}}).ready,true)
+})
