@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {data,roles,findArticle,makeTicket}=require('node:vm').runInNewContext(
-  ['knowledge','search','ticket'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n')+'\n;({data,roles,findArticle,makeTicket})');
+const {data,roles,findArticle,makeTicket,formatTicket}=require('node:vm').runInNewContext(
+  ['knowledge','search','ticket'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n')+'\n;({data,roles,findArticle,makeTicket,formatTicket})');
 test('9 статей и 3 роли',()=>{assert.equal(data.length,9);assert.equal(roles.length,3)});
 data.forEach(([title,sample],i)=>test(title,()=>{
   const idx=findArticle(sample);
@@ -259,4 +259,23 @@ test('Рекомендации и границы базы',async t=>{
   assert.match((await dialogue(t,'Можно перепровести документы при закрытии месяца?')).source.quote,/^До выяснения/)
   assert.equal((await dialogue(t,'Какая пробная печать нужна для проверки принтера?')).source.quote,
     'Попробуйте напечатать одну тестовую страницу.')
+})
+const previewFields={number:'ДЕМО-101',topic:'Доступ',recipient:'Бухгалтер',
+  priority:'Уточнить срок',description:'Исправленный текст',answer:'Ответ',question:'Вопрос',plan:'Завтра'}
+test('Предпросмотр использует поля текущей заявки',()=>{
+  const text=formatTicket(previewFields)
+  for(const item of Object.values(previewFields))assert.ok(text.includes(item))
+  assert.doesNotMatch(formatTicket({...previewFields,recipient:'Администратор'}),/Бухгалтер/)
+})
+test('При передаче специалисту вопрос не дублируется',()=>{
+  const text=formatTicket({...previewFields,answer:'Вопрос'})
+  assert.equal(text.split('Вопрос').length,2)
+})
+test('Черновик без описания и срока остаётся доступен',()=>{
+  const text=formatTicket({...previewFields,description:'  ',plan:'  '})
+  assert.match(text,/Описание не указано/)
+  assert.match(text,/Исполнитель и срок не согласованы/)
+})
+test('В просмотре сохраняются переносы строк и символы разметки',()=>{
+  assert.ok(formatTicket({...previewFields,description:'<тест>\r\nСтрока 2'}).includes('<тест>\nСтрока 2'))
 })

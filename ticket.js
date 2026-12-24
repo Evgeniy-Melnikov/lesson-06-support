@@ -12,3 +12,16 @@ function makeTicket(input,index,fallbackRole){
     urgent: /сроч|завтра|весь отдел/.test(text.replace(/не\s*сроч\S*/g,''))
   };
 }
+
+function formatTicket({number, topic, recipient, priority, description, answer, question, plan}) {
+  const sections = [
+    number + ' · ' + topic,
+    'Получатель: ' + recipient + '\nПриоритет: ' + priority,
+    'Обращение\n' + (description.trim() ? description : 'Описание не указано')
+  ]
+  if (answer && answer !== question) sections.push('Подсказка\n' + answer)
+  sections.push('Что уточнить\n' + question)
+  sections.push('Исполнитель, срок и дополнения\n' +
+    (plan.trim() ? plan : 'Исполнитель и срок не согласованы'))
+  return sections.join('\n\n').replace(/\r\n?/g, '\n')
+}

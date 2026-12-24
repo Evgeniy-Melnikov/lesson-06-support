@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 let role=0,seq=0,revision=0,chosen=-1;
 
-function reset(){revision++;$('choices').replaceChildren();$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
+function reset(){revision++;$('choices').replaceChildren();$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('preview').textContent='';$('original').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
 function select(r,i=r*3){role=r;[...$('roles').children].forEach((el,k)=>{el.className=k===r?'active':'';el.setAttribute('aria-pressed',String(k===r))});$('pick').replaceChildren(...data.map((d,k)=>new Option(d[0],k)).filter((_,k)=>group(k)===r),new Option('Свой вопрос',-1));$('pick').value=i;$('msg').value=data[i]?.[1]||'';reset()}
 roles.forEach((v,r)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>select(r);$('roles').append(b);$('dest').add(new Option(v,r))});select(0);
 $('pick').onchange=()=>{select(role,+$('pick').value);$('msg').focus()};$('msg').oninput=()=>{$('pick').value=-1;reset()};
@@ -75,12 +75,13 @@ async function searchAnswer(choice, scope) {
     $('who').textContent = 'Рекомендация: ' + roles[draft.recipient] + ' · ' +
       (draft.urgent ? 'проверить срочность в первую очередь' : 'уточнить срок')
     $('q').textContent = draft.question
-    $('original').textContent = draft.original
+    $('priority').selectedIndex = draft.urgent ? 1 : 0
+    let description = draft.original
     if (draft.selection) {
-      $('original').textContent += '\n\nУточнение — ' + draft.selection
+      description += '\n\nУточнение — ' + draft.selection
       $('status').textContent = 'Вы выбрали «' + draft.selection + '». '
       if (draft.scope) {
-        $('original').textContent += '\nМасштаб — ' + draft.scope
+        description += '\nМасштаб — ' + draft.scope
         $('status').textContent = draft.selection + ' · ' + draft.scope
         if (!draft.inferred && choice) {
           const change = document.createElement('button')
@@ -95,6 +96,7 @@ async function searchAnswer(choice, scope) {
       again.onclick = () => searchAnswer()
       if (choice || !draft.inferred) $('choices').append(again)
     }
+    $('original').defaultValue = $('original').value = description
     if (!article && draft.handoff) {
       $('topic').textContent = 'Передать специалисту'
       $('answer').textContent = draft.question
@@ -107,6 +109,44 @@ async function searchAnswer(choice, scope) {
     if (request === revision) $('go').disabled = false
   }
 }
-$('make').onclick=()=>{if($('ticket').hidden){$('num').textContent='ДЕМО-'+String(++seq).padStart(3,'0');$('ticket').hidden=false}$('ticket').scrollIntoView({block:'nearest'})};
-$('confirm').onchange=()=>{$('save').disabled=!$('confirm').checked};$('dest').onchange=$('plan').oninput=()=>{$('confirm').checked=false;$('save').disabled=true};
-$('save').onclick=()=>{let content=['num','topic','original','answer','who','q'].map(k=>$(k).textContent).concat('Получатель: '+roles[+$('dest').value],$('plan').value||'Исполнитель и срок не согласованы').join('\r\n\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}));a.download='KVAN-'+seq+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function ticketText() {
+  return formatTicket({
+    number: $('num').textContent, topic: $('topic').textContent,
+    recipient: roles[+$('dest').value], priority: $('priority').value,
+    description: $('original').value, answer: $('answer').textContent,
+    question: $('q').textContent, plan: $('plan').value
+  })
+}
+
+function refreshPreview() {
+  $('preview').textContent = ticketText()
+  $('confirm').checked = false
+  $('save').disabled = true
+}
+
+$('make').onclick = () => {
+  if ($('ticket').hidden) {
+    $('num').textContent = 'ДЕМО-' + String(++seq).padStart(3,'0')
+    $('ticket').hidden = false
+    refreshPreview()
+  }
+  $('ticket').scrollIntoView({block:'start'})
+  $('original').focus({preventScroll:true})
+}
+for (const id of ['original','dest','priority','plan']) {
+  $(id).oninput = refreshPreview
+}
+$('dest').onchange = $('priority').onchange = refreshPreview
+$('confirm').onchange = () => {
+  if ($('preview').textContent !== ticketText()) return refreshPreview()
+  $('save').disabled = !$('confirm').checked
+}
+$('save').onclick = () => {
+  const content = $('preview').textContent
+  if (!$('confirm').checked || content !== ticketText()) return refreshPreview()
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}))
+  a.download = 'KVAN-' + seq + '.txt'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}

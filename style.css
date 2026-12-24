@@ -3,3 +3,8 @@
 body{font-family:"Segoe UI",Arial,sans-serif;color:#102f3a;line-height:1.6;background:linear-gradient(145deg,#e1f0f3,#edf6f7 50%,#f6faf9);text-rendering:optimizeLegibility}
 h1,h2,strong{font-weight:700}button,select{font-weight:600}small,label,footer{color:#345663;font-size:15px}textarea,input,select{color:#102f3a;border-color:#94b6bf}::placeholder{color:#486674;opacity:1}header small,header p{color:#f3fbfc}header svg{width:42%}button.active,.primary{background:#075967}#source,b,summary{color:#005966}.note{background:#eff8f8}section{box-shadow:0 6px 24px #0e4d5808}
 @media(max-width:800px){header svg{opacity:.15}header p{color:white}nav button{font-size:14px}}
+
+#ticket{scroll-margin-top:16px;margin-top:18px}
+#editHint{display:block;margin:-4px 0 16px}
+.review{margin-top:22px;border-top:1px solid #c8e0e8;padding-top:16px}
+#preview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.55;border:1px solid #c8e0e8;background:#eff8f8;border-radius:12px;padding:16px;margin:10px 0}
