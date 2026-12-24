@@ -5,11 +5,13 @@ const files = new Map([
   ['/','index.html'], ['/index.html','index.html'], ['/style.css','style.css'],
   ...['knowledge','search','ticket','app'].map(name => ['/'+name+'.js',name+'.js'])
 ])
+const {createWindow}=require('./limits.cjs')
 const {handle} = require('./api.cjs')
 function createServer(selectQuote, experimental=false) {
-return http.createServer((req,res)=>{
+const retryAfter=createWindow()
+return http.createServer({headersTimeout:5000,requestTimeout:10000,connectionsCheckingInterval:1000},(req,res)=>{
   if (req.headers.host !== '127.0.0.1:'+req.socket.localPort) return res.writeHead(404).end()
-  if (req.url === '/api/answer') return handle(req,res,selectQuote,experimental)
+  if (req.url === '/api/answer') return handle(req,res,selectQuote,experimental,retryAfter)
   const file = files.get(req.url)
   if (!file) return res.writeHead(404).end()
   fs.readFile(assets+'/'+file,(err,data)=>{

@@ -1,11 +1,11 @@
 const {ModelFailure}=require('./model.cjs')
 // Экспериментальный адаптер. Модель выбирает точную цитату, текст берётся из базы.
-async function selectQuote(question, passage, model='qwen3:0.6b') {
+async function selectQuote(question, passage, model='qwen3:0.6b', signal=AbortSignal.timeout(60000)) {
   const sentences = passage.quote.split(/(?<=[.!?])\s+/)
   let payload
   try {
     const response = await fetch('http://127.0.0.1:11434/api/chat', {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(60000),
+      method:'POST', redirect:'error', signal,
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         model, stream:false, think:false, keep_alive:'2m',

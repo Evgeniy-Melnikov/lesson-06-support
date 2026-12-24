@@ -45,12 +45,12 @@ async function searchAnswer(choice, scope) {
     } else {
       const response = await fetch('/api/answer', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({question, role, choice, scope}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
+        body: JSON.stringify({question, role, choice, scope}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 25000 : 8000)
       })
       const result = await response.json()
       if (request !== revision) return
       outcome = result.outcome
-      if (!response.ok && result.draft && ['unavailable','timeout','invalid'].includes(outcome)) {
+      if (!response.ok && result.draft && ['busy','unavailable','timeout','invalid'].includes(outcome)) {
         serviceError = result.error
       } else if (!response.ok) {
         $('status').textContent = result.error

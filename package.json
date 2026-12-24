@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test.cjs build.test.cjs",
+    "test": "node --test test.cjs build.test.cjs limits.test.cjs",
+    "test:load": "node load-test.cjs",
     "check:kb": "node check-kb.cjs",
     "build": "node build.cjs",
     "start": "node serve-local.cjs",

@@ -1,5 +1,10 @@
 const {createServer}=require('./serve-local.cjs')
 const {hybrid}=require('./hybrid.cjs')
 const {selectQuote}=require('./ollama.cjs')
-const pick=hybrid((q,p)=>selectQuote(q,p,'qwen3:1.7b'))
-createServer(pick,true).listen(4607,'127.0.0.1')
+const {singleModel}=require('./limits.cjs')
+const localModel=singleModel((q,p,signal)=>selectQuote(q,p,'qwen3:1.7b',signal))
+function createHybridServer(model=localModel){
+  return createServer(hybrid(model),true)
+}
+module.exports={createHybridServer}
+if(require.main===module)createHybridServer().listen(4607,'127.0.0.1')

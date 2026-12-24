@@ -1,11 +1,12 @@
 const fs=require('node:fs')
+const {postQuestion}=require('./post-question.cjs')
 const readCases=file=>fs.readFileSync(file,'utf8').trim().split(/\r?\n/)
 const main=readCases('acceptance.txt')
 const cases=main.concat(readCases('holdout.txt'))
 const roles=['Админ','1С','Бухгалтер']
 const role=id=>id.startsWith('ACC-')?2:id==='launch'||id.startsWith('1C-')?1:0
 async function ask(question,choice,scope){
- const r=await fetch('http://127.0.0.1:4607/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,role:2,choice,scope}),signal:AbortSignal.timeout(70000)})
+ const r=await postQuestion({question,role:2,choice,scope})
  if(!r.ok)throw Error('HTTP '+r.status)
  return r.json()
 }

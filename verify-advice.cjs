@@ -1,9 +1,10 @@
 const fs=require('node:fs')
+const {postQuestion}=require('./post-question.cjs')
 async function run(){
  const rows=[]
  for(const line of fs.readFileSync('recommendations.txt','utf8').trim().split(/\r?\n/)){
    const [id,question,expected]=line.split('|')
-   const response=await fetch('http://127.0.0.1:4607/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,role:0}),signal:AbortSignal.timeout(70000)})
+   const response=await postQuestion({question,role:0})
    if(!response.ok)throw Error('HTTP '+response.status)
    const {source,clarification}=await response.json()
    const actual=source?.quote??clarification?.title??'Без ответа'

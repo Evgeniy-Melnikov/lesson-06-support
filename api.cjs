@@ -17,6 +17,7 @@ function verifySource(article, result) {
   return {id: article[5], quote: result.quote}
 }
 
+const {MAX_BYTES,MAX_LENGTH}=require('./limits.cjs')
 const {ModelFailure}=require('./model.cjs')
 const {normalizeQuery} = require('./intent.cjs')
 async function answer({question, role}, selectQuote, experimental=false) {
@@ -67,21 +68,29 @@ function clarifyAnswer(input) {
   return {draft,source:article ? verifySource(article,{id:option.code,quote:article[3]}) : null}
 }
 
-async function handle(req, res, selectQuote, experimental=false) {
+async function handle(req, res, selectQuote, experimental=false, retryAfter) {
   function send(status, value) {
     res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
     res.end(JSON.stringify(value))
   }
+  const pause=retryAfter()
+  if(pause){
+    res.setHeader('Retry-After',String(pause))
+    return send(429,{outcome:'rate_limited',retryAfter:pause,
+      error:'Слишком много запросов. Повторите поиск через '+pause+' с. Текст вопроса сохранён в поле ввода.'})
+  }
   if (req.method !== 'POST') return send(405, {error:'Нужен POST'})
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
     return send(415, {error:'Нужен JSON'})
+  if(Number(req.headers['content-length'])>MAX_BYTES)
+    return send(413,{error:'Слишком большой запрос'})
   let input
   try {
     let size = 0
     const chunks = []
     for await (const chunk of req) {
       size += chunk.length
-      if (size > 16384) return send(413, {error:'Слишком большой запрос'})
+      if (size > MAX_BYTES) return send(413, {error:'Слишком большой запрос'})
       chunks.push(chunk)
     }
     input = JSON.parse(Buffer.concat(chunks).toString())
@@ -89,7 +98,7 @@ async function handle(req, res, selectQuote, experimental=false) {
     return send(400, {error:'Некорректный JSON'})
   }
   if (typeof input?.question !== 'string' || !input.question.trim() ||
-      input.question.length > 1800 || !Number.isInteger(input.role) || !roles[input.role])
+      input.question.length > MAX_LENGTH || !Number.isInteger(input.role) || !roles[input.role])
     return send(400, {error:'Проверьте роль и вопрос (до 1800 символов)'})
   try {
     const step = experimental ? clarifyAnswer(input) : null
@@ -97,6 +106,7 @@ async function handle(req, res, selectQuote, experimental=false) {
     send(200, await answer(input, selectQuote, experimental))
   } catch (error) {
     if (error instanceof ModelFailure) {
+      if(error.kind==='busy')res.setHeader('Retry-After','2')
       return send(error.status,{outcome:error.kind,error:error.message,source:null,
         draft:makeTicket(input.question,-1,input.role)})
     }
