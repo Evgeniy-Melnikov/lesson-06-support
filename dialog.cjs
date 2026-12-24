@@ -7,7 +7,7 @@ function clarify(question) {
   const launch = {code:'launch', label:'Не запускается 1С', recipient:1,
     details:'Какая база 1С не открывается? Что появляется на экране при запуске?'}
   const prompt = (title, ...options) => ({title, options:[...options,other]})
-  const topics = splitTopics(q,launch)
+  const topics = splitTopics(question,launch)
   if (topics.length>1) return {...prompt('В обращении несколько тем. С какой начнём?',...topics),multiple:true}
   const vpn = {code:'IT-VPN',label:'Не подключается VPN'}
   const folder = {code:'IT-ACCESS',label:'Нет доступа к общей папке'}

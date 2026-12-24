@@ -91,7 +91,7 @@ async function searchAnswer(choice, scope) {
       }
       const again = document.createElement('button')
       again.textContent = draft.multiple ? 'Выбрать другую тему' : 'Изменить выбор'
-      if (draft.multiple) $('status').textContent += ' Скачайте эту заявку перед выбором другой темы.'
+      if (draft.multiple) $('status').textContent += ' Проверьте выделенный текст и добавьте недостающие детали. Скачайте заявку перед выбором другой темы.'
       again.onclick = () => searchAnswer()
       if (choice || !draft.inferred) $('choices').append(again)
     }

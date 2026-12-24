@@ -3,6 +3,7 @@ function findArticle(input, strict=false){
   const text=norm(input);
   let scores=data.map(d=>{
     // «Выставка» и «выставить оценку» не относятся к счетам.
+    if(strict && d[5]==='ACC-ACT' && /(?:^|[^а-я])акт(?:ом|е)(?![а-я])/.test(text)) return 1
     const pattern = strict && d[5]==='ACC-INVOICE'
       ? d[2].replace('|выстав','|выстав(?:ить|ьте|или|лен|ляем|лять).{0,24}(?:оплат|услуг|договор)')
       : d[2]

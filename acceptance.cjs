@@ -28,7 +28,10 @@ async function check(question,expected){
    if(r.clarification?.stage==='scope')r=await ask(question,code,'unknown')
    results.push(describe(r))
    const match=id==='launch'?r.draft?.selection==='Не запускается 1С':id==='desktop'?r.draft?.selection==='Зависает компьютер':r.source?.id===id
-   if(!match||r.draft?.recipient!==role(id)||r.draft?.original!==question)ok=false
+   const original=r.draft?.original
+   const correctText=ids.length===1 ? original===question :
+     Boolean(original && original!==question && question.includes(original))
+   if(!match||r.draft?.recipient!==role(id)||!correctText)ok=false
  }
  return {ok,actual:(choose?'Выбор → ':'')+results.join(' или ')}
 }

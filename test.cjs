@@ -207,7 +207,10 @@ test('Несколько тем — выбор и независимые пол�
   const q='У всех не работает VPN, ещё нужен счёт на оплату'
   const first=await dialogue(t,q)
   assert.equal(first.clarification.multiple,true)
-  assert.equal((await dialogue(t,q,'IT-VPN',2,'all')).draft.recipient,0)
+  const vpn=await dialogue(t,q,'IT-VPN',2)
+  assert.equal(vpn.draft.recipient,0)
+  assert.equal(vpn.draft.inferred,true)
+  assert.equal(vpn.draft.original,'У всех не работает VPN')
   const bill=await dialogue(t,q,'ACC-INVOICE',0)
   assert.equal(bill.draft.recipient,2)
   assert.equal(bill.draft.scope,undefined)
@@ -218,4 +221,42 @@ test('При исправлении опечатки сохраняем исхо
   const r=await dialogue(t,q)
   assert.equal(r.draft.original,q)
   assert.equal(r.draft.recipient,1)
+})
+test('Срочность, номера и сроки относятся только к своей теме',async t=>{
+  const q='Срочно восстановить VPN для всего отдела; нужен счёт №712 за апрель'
+  const vpn=await dialogue(t,q,'IT-VPN')
+  const bill=await dialogue(t,q,'ACC-INVOICE')
+  assert.equal(vpn.draft.original,'Срочно восстановить VPN для всего отдела')
+  assert.equal(vpn.draft.urgent,true)
+  assert.equal(bill.draft.original,'нужен счёт №712 за апрель')
+  assert.equal(bill.draft.urgent,false)
+  assert.equal(bill.draft.scope,undefined)
+  assert.doesNotMatch(JSON.stringify(bill),/VPN|Срочно/)
+  assert.doesNotMatch(JSON.stringify(vpn),/712|апрель/)
+})
+test('Три темы и повторное упоминание одного сервиса',async t=>{
+  const q='ВПН недоступен\nПришлите акт за май\n1С не запускается\nОшибка ВПН 812'
+  const vpn=await dialogue(t,q,'IT-VPN',0,'one')
+  assert.equal(vpn.draft.original,'ВПН недоступен\nОшибка ВПН 812')
+  assert.equal((await dialogue(t,q,'launch',0,'unknown')).draft.original,'1С не запускается')
+  assert.equal((await dialogue(t,q,'ACC-ACT')).draft.original,'Пришлите акт за май')
+  assert.equal((await dialogue(t,q,'other')).draft.original,'Другая проблема')
+})
+test('У двух заявок одному бухгалтеру разные тексты',async t=>{
+  const q='Пришлите акт по договору А-8 и выставьте счёт по договору Б-5'
+  assert.equal((await dialogue(t,q,'ACC-ACT')).draft.original,'Пришлите акт по договору А-8')
+  assert.equal((await dialogue(t,q,'ACC-INVOICE')).draft.original,'выставьте счёт по договору Б-5')
+})
+test('Фрагмент без ясной границы не дублируется двум получателям',async t=>{
+  const q='VPN / счёт №543'
+  assert.equal((await dialogue(t,q,'IT-VPN',2,'unknown')).draft.original,'Проблема с VPN')
+  assert.equal((await dialogue(t,q,'ACC-INVOICE')).draft.original,'Счёт на оплату')
+})
+test('Рекомендации и границы базы',async t=>{
+  for(const q of ['Есть ли скидки на VPN?','Кто запатентовал принтер?'])
+    assert.equal((await dialogue(t,q)).source,null)
+  assert.match((await dialogue(t,'Что делать с актом в ЭДО?')).source.quote,/^Если документы/)
+  assert.match((await dialogue(t,'Можно перепровести документы при закрытии месяца?')).source.quote,/^До выяснения/)
+  assert.equal((await dialogue(t,'Какая пробная печать нужна для проверки принтера?')).source.quote,
+    'Попробуйте напечатать одну тестовую страницу.')
 })

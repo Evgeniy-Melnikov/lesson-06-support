@@ -44,11 +44,12 @@ function clarifyAnswer(input) {
   const option = choice === undefined ? flow.direct : flow?.options?.find(o=>o.code===choice)
   if (!option) return {error:'Уточнение не подходит к вопросу. Повторите поиск.'}
   // Не переносим масштаб одного сбоя на другую тему.
-  const scope = scopeFor(flow?.multiple ? '' : question,option,input.scope)
+  const original = flow?.multiple ? (option.fragments?.join('\n') || option.label) : question
+  const scope = scopeFor(original,option,input.scope)
   if (scope.invalid) return {error:'Проверьте выбранный масштаб сбоя.'}
   if (scope.clarification) return {clarification:scope.clarification}
   const index = data.findIndex(row=>row[5]===option.code)
-  const draft = makeTicket(question,index,option.recipient ?? role)
+  const draft = makeTicket(original,index,option.recipient ?? role)
   if (flow?.multiple) draft.multiple=true
   if (option.details) Object.assign(draft,{question:option.details,handoff:true})
   if (choice !== undefined || scope.value) draft.selection = option.label

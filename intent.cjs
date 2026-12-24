@@ -19,21 +19,26 @@ const topics = [
   ['IT-ACCESS',/папк/,'Доступ к общей папке'],
   ['launch',/1с.{0,18}(?:не запуска|не открыв)|(?:не запуска|не открыв).{0,18}1с/,'Не запускается 1С'],
   ['1C-MONTH',/закры.{0,18}месяц|себестоим/,'Закрытие месяца'],
-  ['1C-DOC',/провести|проводит|реализац/,'Проведение документа'],
+  ['1C-DOC',/(?:^|[^а-я])(?:провести|проводит|реализац)/,'Проведение документа'],
   ['1C-UPDATE',/обновл|обновить|релиз/,'Обновление 1С'],
-  ['ACC-ACT',/(?:^|[^а-я])акт(?:а|ы|ов|у)?(?![а-я])/,'Копия акта'],
+  ['ACC-ACT',/(?:^|[^а-я])акт(?:а|ы|ов|у|ом|е)?(?![а-я])/,'Копия акта'],
   ['ACC-PAYMENT',/платеж|сверк|оплатил/,'Сверка платежа'],
   ['ACC-INVOICE',/(?:^|[^а-я])счет(?!чик)/,'Счёт на оплату']
 ]
-function splitTopics(q,launch) {
-  const parts=q.split(/[,;!?]|\.\s+|\s+(?:и|а еще|еще|заодно|также|плюс)\s+/)
-  if(parts.length<2)return []
+function splitTopics(question,launch) {
+  const q=normalizeQuery(question)
+  // Ищем по нормализованному тексту, в заявку берём слова пользователя.
+  const parts=question.split(/[\r\n;!?]+|,(?!\d)|\.\s+|\s+(?:и|а ещё|а еще|ещ[её]|заодно|также|плюс|но|а)\s+/iu)
   const found=new Map()
-  for(const part of parts){
-    const topic=topics.find(([,pattern])=>pattern.test(part))
-    if(!topic)continue
-    const [code,,label]=topic
-    found.set(code,code==='launch'?launch:{code,label})
+  for(const raw of parts){
+    const text=raw.trim().replace(/^(?:а\s+ещ[её]|ещ[её]|заодно|также|плюс|а|и)\s+/iu,'')
+    const key=normalizeQuery(text)
+    const matches=topics.filter(([,pattern])=>pattern.test(key))
+    for(const [code,,label] of matches){
+      if(!found.has(code))found.set(code,{...(code==='launch'?launch:{code,label}),fragments:[]})
+      // Общий фрагмент с разными темами не копируем ни одному получателю.
+      if(matches.length===1)found.get(code).fragments.push(text)
+    }
   }
   // Это связанные детали одного обращения.
   if(found.has('1C-MONTH'))found.delete('1C-UPDATE')
