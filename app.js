@@ -1,14 +1,28 @@
 const $=id=>document.getElementById(id);
 let role=0,seq=0,revision=0,chosen=-1;
 
-function reset(){revision++;$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
+function reset(){revision++;$('choices').replaceChildren();$('out').hidden=$('ticket').hidden=true;$('plan').value='';$('confirm').checked=false;$('save').disabled=true;$('go').disabled=!$('msg').value.trim();$('status').textContent='Нажмите «Найти ответ», чтобы увидеть подсказку и передать вопрос специалисту.'}
 function select(r,i=r*3){role=r;[...$('roles').children].forEach((el,k)=>{el.className=k===r?'active':'';el.setAttribute('aria-pressed',String(k===r))});$('pick').replaceChildren(...data.map((d,k)=>new Option(d[0],k)).filter((_,k)=>group(k)===r),new Option('Свой вопрос',-1));$('pick').value=i;$('msg').value=data[i]?.[1]||'';reset()}
 roles.forEach((v,r)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>select(r);$('roles').append(b);$('dest').add(new Option(v,r))});select(0);
 $('pick').onchange=()=>{select(role,+$('pick').value);$('msg').focus()};$('msg').oninput=()=>{$('pick').value=-1;reset()};
 function list(){let n=norm($('search').value.trim());$('list').replaceChildren();data.forEach(([title,sample,keys,answer],i)=>{if(!norm([roles[group(i)],title,sample,answer].join(' ')).includes(n))return;let d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p'),b=document.createElement('button');d.id='faq'+i;s.textContent=title+' · '+roles[group(i)];p.textContent=answer;b.textContent='Разобрать пример';b.onclick=()=>{select(group(i),i);$('msg').focus();$('go').click()};d.append(s,p,b);$('list').append(d)});if(!$('list').children.length){let b=document.createElement('button');b.textContent='Ответа нет. Подготовить обращение';b.onclick=()=>{select(role,-1);$('msg').value=$('search').value;reset();$('go').click();$('make').focus()};$('list').append(b)}}
 $('search').oninput=list;list();
 $('source').onclick=()=>{$('search').value='';list();$('faq'+chosen).open=true};
-$('go').onclick = async () => {
+function showChoices(flow) {
+  const box = $('choices')
+  $('status').textContent = flow.title
+  for (const option of flow.options) {
+    const button = document.createElement('button')
+    button.textContent = option.label
+    button.onclick = () => searchAnswer(option.code)
+    box.append(button)
+  }
+  box.firstElementChild.focus({preventScroll:true})
+  if (innerWidth <= 800) $('panel').scrollIntoView()
+}
+
+$('go').onclick = () => searchAnswer()
+async function searchAnswer(choice) {
   reset()
   const request = ++revision
   const question = $('msg').value
@@ -23,7 +37,7 @@ $('go').onclick = async () => {
     } else {
       const response = await fetch('/api/answer', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({question, role}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
+        body: JSON.stringify({question, role, choice}), signal: AbortSignal.timeout(document.documentElement.dataset.hybrid ? 65000 : 8000)
       })
       const result = await response.json()
       if (request !== revision) return
@@ -31,6 +45,7 @@ $('go').onclick = async () => {
         $('status').textContent = result.error
         return
       }
+      if (result.clarification) return showChoices(result.clarification)
       draft = result.draft
       chosen = data.findIndex(row => row[5] === result.source?.id)
       quote = result.source?.quote
@@ -53,6 +68,19 @@ $('go').onclick = async () => {
       (draft.urgent ? 'проверить срочность в первую очередь' : 'уточнить срок')
     $('q').textContent = draft.question
     $('original').textContent = draft.original
+    if (draft.selection) {
+      $('original').textContent += '\n\nУточнение — ' + draft.selection
+      $('status').textContent = 'Вы выбрали «' + draft.selection + '». '
+      const again = document.createElement('button')
+      again.textContent = 'Изменить выбор'
+      again.onclick = () => searchAnswer()
+      $('choices').append(again)
+    }
+    if (!article && draft.handoff) {
+      $('topic').textContent = 'Передать специалисту'
+      $('answer').textContent = draft.question
+    }
+    if (choice) $('make').focus({preventScroll:true})
     if (innerWidth <= 800) $('panel').scrollIntoView()
   } catch {
     if (request === revision) $('status').textContent = 'Не удалось получить ответ от локального сервера. Проверьте запуск и обновите страницу.'

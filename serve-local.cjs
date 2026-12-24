@@ -8,7 +8,7 @@ const {handle} = require('./api.cjs')
 function createServer(selectQuote, experimental=false) {
 return http.createServer((req,res)=>{
   if (req.headers.host !== '127.0.0.1:'+req.socket.localPort) return res.writeHead(404).end()
-  if (req.url === '/api/answer') return handle(req,res,selectQuote)
+  if (req.url === '/api/answer') return handle(req,res,selectQuote,experimental)
   const file = files.get(req.url)
   if (!file) return res.writeHead(404).end()
   fs.readFile(__dirname+'/'+file,(err,data)=>{

@@ -28,7 +28,25 @@ async function answer({question, role}, selectQuote) {
   return {source: verifySource(article, result), draft}
 }
 
-async function handle(req, res, selectQuote) {
+const {clarify} = require('./dialog.cjs')
+
+function clarifyAnswer(input) {
+  const {question,role,choice} = input
+  const flow = clarify(question)
+  if (choice === undefined && !flow?.direct) {
+    return flow ? {clarification:flow} : null
+  }
+  const option = choice === undefined ? flow.direct : flow?.options?.find(o=>o.code===choice)
+  if (!option) return {error:'Уточнение не подходит к вопросу. Повторите поиск.'}
+  const index = data.findIndex(row=>row[5]===option.code)
+  const draft = makeTicket(question,index,option.recipient ?? role)
+  if (option.details) Object.assign(draft,{question:option.details,handoff:true})
+  if (choice !== undefined) draft.selection = option.label
+  const article = data[index]
+  return {draft,source:article ? verifySource(article,{id:option.code,quote:article[3]}) : null}
+}
+
+async function handle(req, res, selectQuote, experimental=false) {
   function send(status, value) {
     res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
     res.end(JSON.stringify(value))
@@ -53,6 +71,8 @@ async function handle(req, res, selectQuote) {
       input.question.length > 1800 || !Number.isInteger(input.role) || !roles[input.role])
     return send(400, {error:'Проверьте роль и вопрос (до 1800 символов)'})
   try {
+    const step = experimental ? clarifyAnswer(input) : null
+    if (step) return send(step.error ? 400 : 200,step)
     send(200, await answer(input, selectQuote))
   } catch {
     send(502, {error:'Не удалось получить подтверждённый ответ. Попробуйте позже.'})

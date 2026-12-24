@@ -85,3 +85,44 @@ test('Гибрид: при неопределённости проверяем �
   assert.equal((await ask(t,q,hybrid(async()=>({id:'IT-VPN',quote:'Выдумка'})))).status,502)
   assert.equal((await ask(t,q,hybrid(async()=>{throw Error('offline')}))).status,502)
 })
+async function dialogue(t,question,choice,role=2) {
+  const server=createServer(hybrid(()=>{throw Error('лишний вызов модели')}),true)
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/answer',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question,choice,role})
+  })
+  return {status:res.status,...await res.json()}
+}
+for(const [q,options] of [
+  ['Не могу работать из дома',['IT-VPN','launch','IT-ACCESS','other']],
+  ['Ошибка в 1С',['launch','1C-DOC','1C-MONTH','1C-UPDATE','other']],
+  ['Вопрос к бухгалтеру',['ACC-ACT','ACC-INVOICE','ACC-PAYMENT','other']]
+]) test('Уточнение — '+q,async t=>{
+  const first=await dialogue(t,q)
+  assert.deepEqual(first.clarification.options.map(o=>o.code),options)
+  assert.equal(first.draft,undefined)
+  for(const {code,label} of first.clarification.options){
+    const step=await dialogue(t,q,code)
+    assert.equal(step.status,200)
+    assert.equal(step.draft.original,q)
+    assert.equal(step.draft.selection,label)
+    const row=data.find(r=>r[5]===code)
+    assert.equal(step.draft.recipient,row?.[6]??(code==='launch'?1:2))
+    if(row)assert.deepEqual(step.source,{id:code,quote:row[3]})
+    else assert.equal(step.source,null)
+  }
+})
+test('Уточнение — неподходящий выбор отклонён',async t=>{
+  assert.equal((await dialogue(t,'Не могу работать из дома','ACC-ACT')).status,400)
+  assert.equal((await dialogue(t,'Что записать при сбое VPN?','launch')).status,400)
+})
+test('Конкретная проблема не требует повторного выбора',async t=>{
+  assert.equal((await dialogue(t,'Не могу работать из дома. Что проверить в VPN?')).source.id,'IT-VPN')
+  const launch=await dialogue(t,'Не запускается 1С из дома')
+  assert.equal(launch.source,null)
+  assert.equal(launch.draft.recipient,1)
+  assert.match(launch.draft.question,/база/)
+  assert.equal((await ask(t,'Не могу работать из дома')).body.clarification,undefined)
+})
